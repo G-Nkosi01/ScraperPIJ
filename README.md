@@ -36,6 +36,7 @@ To host it for both of us, turn on GitHub Pages for the repo (Settings → Pages
 | `app.js`          | fetching, filtering, history, favourites         |
 | `tests/smoke.mjs` | browser test against a fake API                  |
 | `CLAUDE.md`       | how we (and our Claudes) work together here      |
+| `dark_meme_scraper/` | separate Python tool that collects subreddit images into a local review queue ([README](dark_meme_scraper/README.md)) |
 
 ## Testing
 
