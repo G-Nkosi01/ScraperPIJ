@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ScraperPIJ</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>ScraperPIJ</h1>
+    <label>
+      Subreddit
+      <select id="subreddit"></select>
+    </label>
+    <label class="toggle">
+      <input type="checkbox" id="allow-nsfw">
+      Show NSFW
+    </label>
+  </header>
+
+  <main>
+    <figure id="meme">
+      <p id="status">Loading memes…</p>
+      <img id="meme-img" alt="" hidden>
+      <figcaption id="meme-caption" hidden>
+        <a id="meme-title" target="_blank" rel="noopener noreferrer"></a>
+        <span id="meme-meta"></span>
+      </figcaption>
+    </figure>
+
+    <nav class="controls">
+      <button id="prev" title="Previous (←)">← Back</button>
+      <button id="fave" title="Save to favourites (F)">☆ Save</button>
+      <button id="next" title="Next (→ or Space)">Next →</button>
+    </nav>
+
+    <details id="favourites">
+      <summary>Favourites (<span id="fave-count">0</span>)</summary>
+      <ul id="fave-list"></ul>
+    </details>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
