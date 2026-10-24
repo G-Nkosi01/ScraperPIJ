@@ -23,9 +23,6 @@ Pick a subreddit from the dropdown. NSFW and spoiler posts are hidden unless
 you tick **Show NSFW**. Favourites and settings are kept in your own browser
 (`localStorage`), so each of us has our own list.
 
-To host it for both of us, turn on GitHub Pages for the repo (Settings → Pages
-→ deploy from the `main` branch, root folder).
-
 ## Project layout
 
 | File              | What it is                                       |
@@ -36,6 +33,7 @@ To host it for both of us, turn on GitHub Pages for the repo (Settings → Pages
 | `app.js`          | fetching, filtering, history, favourites         |
 | `tests/smoke.mjs` | browser test against a fake API                  |
 | `CLAUDE.md`       | how we (and our Claudes) work together here      |
+| `dark_meme_scraper/` | separate Python tool that collects subreddit images into a local review queue ([README](dark_meme_scraper/README.md)) |
 
 ## Testing
 

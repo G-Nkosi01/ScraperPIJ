@@ -32,7 +32,17 @@ that someone with no context can pick up where you left off.
 
 ## The project
 
-A static, dependency-free meme viewer. See `README.md` for layout and usage.
+The repo holds two separate tools:
+
+1. **Web viewer** (repo root): a static, dependency-free meme viewer. See
+   `README.md`.
+2. **`dark_meme_scraper/`**: a standalone Python tool that collects subreddit
+   image posts through the FetchLayer API into a local review queue. See
+   `dark_meme_scraper/README.md`.
+
+They don't share code. Keep changes to one tool in its own PR where possible.
+
+### Web viewer
 
 - Plain HTML/CSS/JS. No framework, no build step, no `package.json`. Keep it
   that way unless both people agree in an issue.
@@ -44,9 +54,26 @@ A static, dependency-free meme viewer. See `README.md` for layout and usage.
 - Memes come from `https://meme-api.com/gimme/<subreddit>/<count>`, which
   returns `{ memes: [{ postLink, subreddit, title, url, nsfw, spoiler, author, ups, preview }] }`.
 
+### dark_meme_scraper
+
+- It only reads and stores locally. It must never post, vote, comment or
+  message anywhere; anything that acts on approved items belongs in a
+  separate program.
+- NSFW posts are flagged (`"nsfw": true`), never filtered out automatically.
+- Only `fetch_subreddit()` and `normalize()` in `scraper.py` know the
+  FetchLayer response shape. Keep it that way so API changes stay in one place.
+- **Never commit `.env`, API keys, or your own collected data.** Each of us
+  runs the scraper locally, so `data/pending_memes.json` and
+  `data/seen_ids.json` are committed only as empty `[]`. Never stage your local
+  copies. Running
+  `git update-index --skip-worktree dark_meme_scraper/data/*.json` once per
+  clone makes git ignore them. Don't `git restore` them either: that wipes the
+  local review queue. Downloaded images are gitignored.
+
 ## Before opening a PR
 
-1. Run `node tests/smoke.mjs` and make sure it passes. Add a check there when
-   you add a feature.
-2. Open the page and try your change by hand.
-3. Re-read your diff for leftovers (debug logs, unrelated edits).
+1. Web viewer: run `node tests/smoke.mjs` and make sure it passes. Add a check
+   there when you add a feature. Open the page and try your change by hand.
+2. Scraper: run it against a real key if you have one, or a local fake API
+   (set `FETCHLAYER_BASE_URL`), and check `review_helper.py stats`.
+3. Re-read your diff for leftovers (debug logs, unrelated edits, data files).
