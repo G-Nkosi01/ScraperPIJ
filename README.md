@@ -23,9 +23,6 @@ Pick a subreddit from the dropdown. NSFW and spoiler posts are hidden unless
 you tick **Show NSFW**. Favourites and settings are kept in your own browser
 (`localStorage`), so each of us has our own list.
 
-To host it for both of us, turn on GitHub Pages for the repo (Settings → Pages
-→ deploy from the `main` branch, root folder).
-
 ## Project layout
 
 | File              | What it is                                       |
