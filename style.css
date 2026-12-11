@@ -64,6 +64,8 @@ button {
 button {
   cursor: pointer;
   min-width: 96px;
+  /* Big enough to hit with a thumb. */
+  min-height: 44px;
 }
 
 button:hover:not(:disabled) {
@@ -92,6 +94,8 @@ main {
   border: 1px solid var(--border);
   border-radius: 10px;
   overflow: hidden;
+  /* Let the page scroll vertically but keep horizontal swipes for next/back. */
+  touch-action: pan-y;
 }
 
 #status {

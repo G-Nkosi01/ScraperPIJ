@@ -26,6 +26,9 @@
   let seen = new Set();
   // Bumped on filter change so responses for old filters are discarded.
   let generation = 0;
+  // The generation a next() call is currently loading for, or -1 when idle.
+  let busyGen = -1;
+  const preloader = new Image();
 
   // localStorage can throw (private mode, blocked storage), so never trust it.
   function load(key, fallback) {
@@ -86,9 +89,14 @@
     els.status.hidden = !text;
   }
 
+  function isBusy() {
+    return busyGen === generation;
+  }
+
   function render() {
     const meme = history[index];
     els.prev.disabled = index <= 0;
+    els.next.disabled = isBusy();
     if (!meme) {
       els.img.hidden = true;
       els.caption.hidden = true;
@@ -100,10 +108,14 @@
     els.img.hidden = false;
     els.title.textContent = meme.title;
     els.title.href = meme.postLink;
-    els.meta.textContent = `r/${meme.subreddit} · u/${meme.author} · ▲ ${meme.ups}`;
+    const meta = [`r/${meme.subreddit}`, meme.author && `u/${meme.author}`, `▲ ${meme.ups ?? 0}`];
+    els.meta.textContent = meta.filter(Boolean).join(" · ");
     els.caption.hidden = false;
     const saved = favourites.some((f) => f.postLink === meme.postLink);
     els.fave.textContent = saved ? "★ Saved" : "☆ Save";
+    // Warm the browser cache with the next image so Next feels instant.
+    const upcoming = history[index + 1] || queue[0];
+    if (upcoming) preloader.src = upcoming.url;
   }
 
   async function next() {
@@ -112,6 +124,11 @@
       render();
       return;
     }
+    // Ignore taps while a fetch is running, so a double tap doesn't skip a meme.
+    if (isBusy()) return;
+    const gen = generation;
+    busyGen = gen;
+    render();
     try {
       // The API can return a batch where everything is filtered out, so retry a few times.
       for (let attempt = 0; queue.length === 0 && attempt < 3; attempt++) {
@@ -119,9 +136,14 @@
         await refill();
       }
     } catch (err) {
-      setStatus(`Couldn't load memes: ${err.message}`);
+      if (gen === generation) setStatus(`Couldn't load memes: ${err.message}`);
       return;
+    } finally {
+      if (busyGen === gen) busyGen = -1;
+      if (gen === generation) render();
     }
+    // Filters changed while we were waiting; the reset already started a fresh load.
+    if (gen !== generation) return;
     if (queue.length === 0) {
       setStatus("No memes found. Try another subreddit or allow NSFW.");
       return;
@@ -131,6 +153,14 @@
     render();
     // Prefetch so the next click is instant.
     if (queue.length < 5) refill().catch(() => {});
+  }
+
+  // Reddit images get deleted; drop a broken one and move on instead of showing a broken icon.
+  function skipBroken() {
+    if (!history[index] || !els.img.src.endsWith(history[index].url)) return;
+    history.splice(index, 1);
+    index--;
+    next();
   }
 
   function prev() {
@@ -205,6 +235,25 @@
   els.next.addEventListener("click", next);
   els.prev.addEventListener("click", prev);
   els.fave.addEventListener("click", toggleFavourite);
+  els.img.addEventListener("error", skipBroken);
+
+  // Swipe left for next, right for previous (phones).
+  const memeBox = document.getElementById("meme");
+  let touchStart = null;
+  memeBox.addEventListener("touchstart", (e) => {
+    const t = e.changedTouches[0];
+    touchStart = { x: t.clientX, y: t.clientY };
+  }, { passive: true });
+  memeBox.addEventListener("touchend", (e) => {
+    if (!touchStart) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touchStart.x;
+    const dy = t.clientY - touchStart.y;
+    touchStart = null;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy)) return;
+    if (dx < 0) next();
+    else prev();
+  });
   document.addEventListener("keydown", (e) => {
     if (e.target.closest("select, input, textarea")) return;
     if (e.key === "ArrowRight" || e.key === " ") {
