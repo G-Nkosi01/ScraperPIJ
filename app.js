@@ -4,7 +4,7 @@
   const SETTINGS_KEY = "scraperpij:settings";
 
   const els = {
-    subreddit: document.getElementById("subreddit"),
+    source: document.getElementById("source"),
     allowNsfw: document.getElementById("allow-nsfw"),
     status: document.getElementById("status"),
     img: document.getElementById("meme-img"),
@@ -49,10 +49,39 @@
   }
 
   let favourites = load(FAVES_KEY, []);
-  const settings = load(SETTINGS_KEY, { subreddit: "", allowNsfw: false });
+  // source: "comic:<id>" for a comic from config.comics, otherwise a subreddit ("" = mixed).
+  const settings = { allowNsfw: false, ...load(SETTINGS_KEY, {}) };
+  const sources = [
+    ...config.comics.map((c) => ({ value: `comic:${c.id}`, label: c.label })),
+    ...config.subreddits.map((s) => ({ value: s, label: s ? `r/${s}` : "Reddit (mixed)" })),
+  ];
+  if (!sources.some((s) => s.value === settings.source)) settings.source = sources[0].value;
 
   function isImage(url) {
     return /\.(jpe?g|png|gif|webp)$/i.test(url);
+  }
+
+  // Comic episodes in the same shape as meme-api posts, newest first.
+  async function fetchComic(id) {
+    const comic = config.comics.find((c) => c.id === id);
+    const res = await fetch(comic.index);
+    if (!res.ok) throw new Error(`comic index returned ${res.status}`);
+    const data = await res.json();
+    return data.episodes.map((ep) => ({
+      postLink: ep.link,
+      source: data.series,
+      title: `#${ep.number} ${ep.title}`,
+      url: ep.images[0],
+      nsfw: ep.rating !== "all-ages",
+    }));
+  }
+
+  async function fetchReddit(sub) {
+    const path = sub ? `/${encodeURIComponent(sub)}` : "";
+    const res = await fetch(`${config.apiBase}${path}/${config.batchSize}`);
+    if (!res.ok) throw new Error(`API returned ${res.status}`);
+    const data = await res.json();
+    return (data.memes || []).map((m) => ({ ...m, source: `r/${m.subreddit}` }));
   }
 
   function isAllowed(meme) {
@@ -63,12 +92,10 @@
 
   async function fetchBatch() {
     const gen = generation;
-    const sub = settings.subreddit ? `/${encodeURIComponent(settings.subreddit)}` : "";
-    const res = await fetch(`${config.apiBase}${sub}/${config.batchSize}`);
-    if (!res.ok) throw new Error(`API returned ${res.status}`);
-    const data = await res.json();
+    const { source } = settings;
+    const batch = source.startsWith("comic:") ? await fetchComic(source.slice(6)) : await fetchReddit(source);
     if (gen !== generation) return;
-    const memes = (data.memes || []).filter(isAllowed);
+    const memes = batch.filter(isAllowed);
     memes.forEach((m) => seen.add(m.postLink));
     queue.push(...memes);
   }
@@ -108,7 +135,7 @@
     els.img.hidden = false;
     els.title.textContent = meme.title;
     els.title.href = meme.postLink;
-    const meta = [`r/${meme.subreddit}`, meme.author && `u/${meme.author}`, `▲ ${meme.ups ?? 0}`];
+    const meta = [meme.source, meme.author && `u/${meme.author}`, meme.ups != null && `▲ ${meme.ups}`];
     els.meta.textContent = meta.filter(Boolean).join(" · ");
     els.caption.hidden = false;
     const saved = favourites.some((f) => f.postLink === meme.postLink);
@@ -145,7 +172,11 @@
     // Filters changed while we were waiting; the reset already started a fresh load.
     if (gen !== generation) return;
     if (queue.length === 0) {
-      setStatus("No memes found. Try another subreddit or allow NSFW.");
+      setStatus(
+        history.length
+          ? "That's everything from this source. Pick another one to keep going."
+          : "No memes found. Try another source or allow NSFW."
+      );
       return;
     }
     history.push(queue.shift());
@@ -179,7 +210,8 @@
         a.href = f.postLink;
         a.target = "_blank";
         a.rel = "noopener noreferrer";
-        a.textContent = `${f.title} (r/${f.subreddit})`;
+        // Favourites saved before sources existed only have a subreddit.
+        a.textContent = `${f.title} (${f.source || `r/${f.subreddit}`})`;
         li.append(a);
         return li;
       })
@@ -193,8 +225,8 @@
     if (i >= 0) {
       favourites.splice(i, 1);
     } else {
-      const { title, url, postLink, subreddit } = meme;
-      favourites.unshift({ title, url, postLink, subreddit });
+      const { title, url, postLink, source } = meme;
+      favourites.unshift({ title, url, postLink, source });
     }
     save(FAVES_KEY, favourites);
     renderFavourites();
@@ -214,18 +246,17 @@
     next();
   }
 
-  for (const sub of config.subreddits) {
+  for (const { value, label } of sources) {
     const option = document.createElement("option");
-    option.value = sub;
-    option.textContent = sub ? `r/${sub}` : "Mixed";
-    els.subreddit.append(option);
+    option.value = value;
+    option.textContent = label;
+    els.source.append(option);
   }
-  if (!config.subreddits.includes(settings.subreddit)) settings.subreddit = "";
-  els.subreddit.value = settings.subreddit;
+  els.source.value = settings.source;
   els.allowNsfw.checked = settings.allowNsfw;
 
-  els.subreddit.addEventListener("change", () => {
-    settings.subreddit = els.subreddit.value;
+  els.source.addEventListener("change", () => {
+    settings.source = els.source.value;
     reset();
   });
   els.allowNsfw.addEventListener("change", () => {

@@ -1,8 +1,11 @@
-// Smoke test: loads the page against a fake meme API and clicks through it.
+// Smoke test: serves the site locally, fakes the comic index and the meme API,
+// and clicks through it.
 // Run with: node tests/smoke.mjs   (needs Playwright with Chromium installed;
 // a global install works too via NODE_PATH="$(npm root -g)")
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 // require() honours NODE_PATH, so a globally installed Playwright is found.
@@ -13,6 +16,20 @@ const pixel = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
   "base64"
 );
+
+// Static file server, like GitHub Pages (fetching data files needs http, not file://).
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json" };
+const server = createServer(async (req, res) => {
+  try {
+    const file = path.join(root, decodeURIComponent(new URL(req.url, "http://x").pathname));
+    res.writeHead(200, { "Content-Type": types[path.extname(file)] || "application/octet-stream" });
+    res.end(await readFile(file));
+  } catch {
+    res.writeHead(404).end();
+  }
+});
+await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+const site = `http://127.0.0.1:${server.address().port}`;
 
 let counter = 0;
 function fakeMeme(overrides = {}) {
@@ -29,6 +46,19 @@ function fakeMeme(overrides = {}) {
     ...overrides,
   };
 }
+
+const episode = (number, title, rating = "all-ages") => ({
+  id: `ep${number}`,
+  number,
+  title,
+  link: `https://www.arkhaven.com/comics/comedy/wokelycorrect/${number}`,
+  rating,
+  images: [`https://media.arkhaven.com/ep${number}-1080w.webp`],
+});
+const fakeComic = {
+  series: "Wokely Correct",
+  episodes: [episode(3, "Third"), episode(2, "Second", "mature"), episode(1, "First")],
+};
 
 const failures = [];
 function check(name, ok) {
@@ -58,6 +88,9 @@ const browser = await chromium.launch();
 const page = await (await browser.newContext({ hasTouch: true })).newPage();
 const requested = [];
 
+await page.route("**/data/arkhaven.json", (route) => route.fulfill({ json: fakeComic }));
+await page.route("https://media.arkhaven.com/**", (route) => route.fulfill({ body: pixel, contentType: "image/webp" }));
+
 // Batch: 1 NSFW (hidden), 2 and 3 fine, 4 a deleted image, 5 fine, 6 a video (skipped).
 await page.route("https://meme-api.com/**", (route) => {
   requested.push(route.request().url());
@@ -77,10 +110,26 @@ await page.route("https://i.redd.it/**", (route) =>
     : route.fulfill({ body: pixel, contentType: "image/png" })
 );
 
-await page.goto(`file://${root}/index.html`);
-await page.waitForSelector("#meme-img:not([hidden])");
+await page.goto(`${site}/index.html`);
 
-check("first meme skips NSFW and shows a safe one", (await page.textContent("#meme-title")) === "Meme 2");
+// The comic is the default source.
+check("the comic is the default source", (await page.inputValue("#source")) === "comic:wokelycorrect");
+check("the comic starts at the newest episode", await titleIs(page, "#3 Third"));
+check("comic captions show the series name", (await page.textContent("#meme-meta")) === "Wokely Correct");
+await page.click("#next");
+check("non all-ages episodes are hidden by default", await titleIs(page, "#1 First"));
+await page.click("#next");
+check(
+  "the end of the comic says so",
+  await page.waitForFunction(() => document.querySelector("#status").textContent.startsWith("That's everything")).then(
+    () => true,
+    () => false
+  )
+);
+
+// Reddit sources.
+await page.selectOption("#source", "");
+check("first meme skips NSFW and shows a safe one", await titleIs(page, "Meme 2"));
 check("back is disabled on the first meme", await page.isDisabled("#prev"));
 
 await page.click("#next");
@@ -101,16 +150,17 @@ await page.click("#next");
 await page.click("#next");
 check("a deleted image is skipped", await titleIs(page, "Meme 5"));
 
-await page.selectOption("#subreddit", "dankmemes");
+await page.selectOption("#source", "dankmemes");
 await page.waitForFunction(() => document.querySelector("#meme-title").textContent !== "Meme 5");
-check("changing subreddit requests that subreddit", requested.some((u) => u.includes("/gimme/dankmemes/")));
+check("changing source requests that subreddit", requested.some((u) => u.includes("/gimme/dankmemes/")));
 
 await page.reload();
 await page.waitForSelector("#meme-img:not([hidden])");
 check("favourites survive a reload", (await page.textContent("#fave-count")) === "1");
-check("subreddit choice survives a reload", (await page.inputValue("#subreddit")) === "dankmemes");
+check("source choice survives a reload", (await page.inputValue("#source")) === "dankmemes");
 
 await browser.close();
+server.close();
 
 if (failures.length) {
   console.error(`\n${failures.length} check(s) failed`);

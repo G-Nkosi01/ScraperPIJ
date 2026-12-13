@@ -51,8 +51,17 @@ They don't share code. Keep changes to one tool in its own PR where possible.
 - `localStorage` access must stay wrapped in try/catch (see `load`/`save` in
   `app.js`); the page has to work when storage is blocked.
 - NSFW/spoiler posts are hidden by default. Don't change that default.
-- Memes come from `https://meme-api.com/gimme/<subreddit>/<count>`, which
+- Sources, in dropdown order: the comics in `config.comics` (the first is the
+  default), then the subreddits.
+- Comics come from `data/<name>.json`, built by `tools/fetch_arkhaven.py`.
+  It's generated: change the script, not the file. The **Update comics**
+  workflow refreshes it daily and is the one thing allowed to commit straight
+  to `main` (only that file, only when it changed).
+- Reddit memes come from `https://meme-api.com/gimme/<subreddit>/<count>`, which
   returns `{ memes: [{ postLink, subreddit, title, url, nsfw, spoiler, author, ups, preview }] }`.
+- Every source is turned into the same shape in `app.js` (`postLink`, `source`,
+  `title`, `url`, `nsfw`, optional `author`/`ups`), so the rest of the page
+  doesn't care where a meme came from.
 
 ### dark_meme_scraper
 
