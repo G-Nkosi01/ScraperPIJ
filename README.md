@@ -24,8 +24,8 @@ Controls:
 
 On a phone, swipe left for the next meme and right to go back.
 
-Pick a source from the dropdown. NSFW and spoiler posts (and comic episodes not
-rated all-ages) are hidden unless you tick **Show NSFW**. Favourites and
+Tap a source chip at the top. NSFW and spoiler posts (and comic episodes not
+rated all-ages) are hidden unless you turn on the **NSFW** switch. Favourites and
 settings are kept in your own browser (`localStorage`), so each of us has our
 own list.
 
@@ -44,7 +44,7 @@ site. Run it by hand from the repo's Actions tab, or locally with
 | File              | What it is                                       |
 | ----------------- | ------------------------------------------------ |
 | `index.html`      | page markup                                      |
-| `style.css`       | styles (light and dark mode)                     |
+| `style.css`       | styles (dark theme)                              |
 | `config.js`       | shared settings: comics, API URL, subreddit list |
 | `app.js`          | fetching, filtering, history, favourites         |
 | `data/arkhaven.json` | comic episode list (generated, don't hand-edit) |

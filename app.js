@@ -4,12 +4,14 @@
   const SETTINGS_KEY = "scraperpij:settings";
 
   const els = {
-    source: document.getElementById("source"),
+    sources: document.getElementById("sources"),
     allowNsfw: document.getElementById("allow-nsfw"),
+    card: document.getElementById("meme"),
     status: document.getElementById("status"),
     img: document.getElementById("meme-img"),
     caption: document.getElementById("meme-caption"),
     title: document.getElementById("meme-title"),
+    link: document.getElementById("meme-link"),
     meta: document.getElementById("meme-meta"),
     prev: document.getElementById("prev"),
     next: document.getElementById("next"),
@@ -124,22 +126,26 @@
     const meme = history[index];
     els.prev.disabled = index <= 0;
     els.next.disabled = isBusy();
+    els.fave.disabled = !meme;
+    els.card.classList.toggle("loading", !meme && isBusy());
     if (!meme) {
       els.img.hidden = true;
       els.caption.hidden = true;
       return;
     }
     setStatus("");
-    els.img.src = meme.url;
+    if (els.img.src !== meme.url) els.img.src = meme.url;
     els.img.alt = meme.title;
     els.img.hidden = false;
     els.title.textContent = meme.title;
-    els.title.href = meme.postLink;
+    els.link.href = meme.postLink;
     const meta = [meme.source, meme.author && `u/${meme.author}`, meme.ups != null && `▲ ${meme.ups}`];
     els.meta.textContent = meta.filter(Boolean).join(" · ");
     els.caption.hidden = false;
     const saved = favourites.some((f) => f.postLink === meme.postLink);
-    els.fave.textContent = saved ? "★ Saved" : "☆ Save";
+    els.fave.setAttribute("aria-pressed", saved);
+    els.fave.querySelector(".icon").textContent = saved ? "♥" : "♡";
+    els.fave.querySelector(".label").textContent = saved ? "Saved" : "Save";
     // Warm the browser cache with the next image so Next feels instant.
     const upcoming = history[index + 1] || queue[0];
     if (upcoming) preloader.src = upcoming.url;
@@ -211,7 +217,14 @@
         a.target = "_blank";
         a.rel = "noopener noreferrer";
         // Favourites saved before sources existed only have a subreddit.
-        a.textContent = `${f.title} (${f.source || `r/${f.subreddit}`})`;
+        a.title = `${f.title} (${f.source || `r/${f.subreddit}`})`;
+        const img = document.createElement("img");
+        img.src = f.url;
+        img.alt = "";
+        img.loading = "lazy";
+        const label = document.createElement("span");
+        label.textContent = f.title;
+        a.append(img, label);
         li.append(a);
         return li;
       })
@@ -246,19 +259,29 @@
     next();
   }
 
-  for (const { value, label } of sources) {
-    const option = document.createElement("option");
-    option.value = value;
-    option.textContent = label;
-    els.source.append(option);
+  function renderSources() {
+    for (const chip of els.sources.children) {
+      chip.setAttribute("aria-pressed", chip.dataset.source === settings.source);
+    }
   }
-  els.source.value = settings.source;
-  els.allowNsfw.checked = settings.allowNsfw;
 
-  els.source.addEventListener("change", () => {
-    settings.source = els.source.value;
-    reset();
-  });
+  for (const { value, label } of sources) {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = value.startsWith("comic:") ? "chip comic" : "chip";
+    chip.dataset.source = value;
+    chip.textContent = label;
+    chip.addEventListener("click", () => {
+      if (settings.source === value) return;
+      settings.source = value;
+      renderSources();
+      chip.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+      reset();
+    });
+    els.sources.append(chip);
+  }
+  renderSources();
+  els.allowNsfw.checked = settings.allowNsfw;
   els.allowNsfw.addEventListener("change", () => {
     settings.allowNsfw = els.allowNsfw.checked;
     reset();

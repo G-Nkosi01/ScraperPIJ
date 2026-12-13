@@ -113,7 +113,8 @@ await page.route("https://i.redd.it/**", (route) =>
 await page.goto(`${site}/index.html`);
 
 // The comic is the default source.
-check("the comic is the default source", (await page.inputValue("#source")) === "comic:wokelycorrect");
+const activeSource = () => page.getAttribute('#sources [aria-pressed="true"]', "data-source");
+check("the comic is the default source", (await activeSource()) === "comic:wokelycorrect");
 check("the comic starts at the newest episode", await titleIs(page, "#3 Third"));
 check("comic captions show the series name", (await page.textContent("#meme-meta")) === "Wokely Correct");
 await page.click("#next");
@@ -128,7 +129,7 @@ check(
 );
 
 // Reddit sources.
-await page.selectOption("#source", "");
+await page.click('[data-source=""]');
 check("first meme skips NSFW and shows a safe one", await titleIs(page, "Meme 2"));
 check("back is disabled on the first meme", await page.isDisabled("#prev"));
 
@@ -140,6 +141,7 @@ check("back returns to the previous meme", (await page.textContent("#meme-title"
 
 await page.click("#fave");
 check("saving adds a favourite", (await page.textContent("#fave-count")) === "1");
+check("the save button shows it's saved", (await page.getAttribute("#fave", "aria-pressed")) === "true");
 
 await swipe(page, 300, 100);
 check("swiping left shows the next meme", await titleIs(page, "Meme 3"));
@@ -150,14 +152,14 @@ await page.click("#next");
 await page.click("#next");
 check("a deleted image is skipped", await titleIs(page, "Meme 5"));
 
-await page.selectOption("#source", "dankmemes");
+await page.click('[data-source="dankmemes"]');
 await page.waitForFunction(() => document.querySelector("#meme-title").textContent !== "Meme 5");
 check("changing source requests that subreddit", requested.some((u) => u.includes("/gimme/dankmemes/")));
 
 await page.reload();
 await page.waitForSelector("#meme-img:not([hidden])");
 check("favourites survive a reload", (await page.textContent("#fave-count")) === "1");
-check("source choice survives a reload", (await page.inputValue("#source")) === "dankmemes");
+check("source choice survives a reload", (await activeSource()) === "dankmemes");
 
 await browser.close();
 server.close();
