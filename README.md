@@ -1,15 +1,18 @@
 # ScraperPIJ
 
-A small meme viewer for two friends. It pulls random memes from Reddit meme
-subreddits through the public [Meme API](https://github.com/D3vd/Meme_Api) and
-shows them one at a time.
+A small meme viewer for two friends, live at
+https://g-nkosi01.github.io/ScraperPIJ/. It shows one meme at a time from:
+
+- **Wokely Correct** on [Arkhaven](https://www.arkhaven.com/comics/comedy/wokelycorrect)
+  (the default), newest episode first
+- Reddit meme subreddits, through the public [Meme API](https://github.com/D3vd/Meme_Api)
 
 ## Using it
 
-No install or build step. Either:
-
-- open `index.html` in a browser, or
-- serve the folder: `python3 -m http.server 8000` and visit http://localhost:8000
+No install or build step. Open the link above on any device, or locally run
+`python3 -m http.server 8000` and visit http://localhost:8000. Opening
+`index.html` straight from disk works for Reddit but not the comic: browsers
+won't load the comic's data file from `file://`.
 
 Controls:
 
@@ -19,23 +22,36 @@ Controls:
 | `←`, Back          | previous meme                   |
 | `F`, Save          | add or remove from favourites   |
 
-Pick a subreddit from the dropdown. NSFW and spoiler posts are hidden unless
-you tick **Show NSFW**. Favourites and settings are kept in your own browser
-(`localStorage`), so each of us has our own list.
+On a phone, swipe left for the next meme and right to go back.
 
-To host it for both of us, turn on GitHub Pages for the repo (Settings → Pages
-→ deploy from the `main` branch, root folder).
+Tap a source chip at the top. NSFW and spoiler posts (and comic episodes not
+rated all-ages) are hidden unless you turn on the **NSFW** switch. Favourites and
+settings are kept in your own browser (`localStorage`), so each of us has our
+own list.
+
+### How the comic gets in
+
+Browsers can't read arkhaven.com pages from our site, so
+`tools/fetch_arkhaven.py` reads the episode list and saves it to
+`data/arkhaven.json`; the images themselves still load from Arkhaven. The
+**Update comics** GitHub Action (`.github/workflows/update-comics.yml`) reruns
+it daily and commits the file when there's a new episode, which redeploys the
+site. Run it by hand from the repo's Actions tab, or locally with
+`python3 tools/fetch_arkhaven.py`.
 
 ## Project layout
 
 | File              | What it is                                       |
 | ----------------- | ------------------------------------------------ |
 | `index.html`      | page markup                                      |
-| `style.css`       | styles (light and dark mode)                     |
-| `config.js`       | shared settings: API URL, subreddit list         |
+| `style.css`       | styles (dark theme)                              |
+| `config.js`       | shared settings: comics, API URL, subreddit list |
 | `app.js`          | fetching, filtering, history, favourites         |
-| `tests/smoke.mjs` | browser test against a fake API                  |
+| `data/arkhaven.json` | comic episode list (generated, don't hand-edit) |
+| `tools/fetch_arkhaven.py` | builds `data/arkhaven.json`              |
+| `tests/smoke.mjs` | browser test against fake data                   |
 | `CLAUDE.md`       | how we (and our Claudes) work together here      |
+| `dark_meme_scraper/` | separate Python tool that collects subreddit images into a local review queue ([README](dark_meme_scraper/README.md)) |
 
 ## Testing
 

@@ -2,44 +2,61 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e0e11">
   <title>ScraperPIJ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;800&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <h1>ScraperPIJ</h1>
-    <label>
-      Subreddit
-      <select id="subreddit"></select>
-    </label>
-    <label class="toggle">
+  <header class="topbar">
+    <div class="brand">
+      <h1>ScraperPIJ</h1>
+      <p class="tagline">Memes for two</p>
+    </div>
+    <label class="switch" title="Show posts marked NSFW or spoiler">
       <input type="checkbox" id="allow-nsfw">
-      Show NSFW
+      <span class="track" aria-hidden="true"></span>
+      <span>NSFW</span>
     </label>
   </header>
 
+  <nav id="sources" class="chips" aria-label="Source"></nav>
+
   <main>
-    <figure id="meme">
-      <p id="status">Loading memes…</p>
-      <img id="meme-img" alt="" hidden>
+    <figure id="meme" class="card">
+      <div class="frame">
+        <div class="skeleton" aria-hidden="true"></div>
+        <p id="status" role="status">Loading memes…</p>
+        <img id="meme-img" alt="" hidden>
+      </div>
       <figcaption id="meme-caption" hidden>
-        <a id="meme-title" target="_blank" rel="noopener noreferrer"></a>
-        <span id="meme-meta"></span>
+        <div>
+          <p id="meme-title"></p>
+          <p id="meme-meta"></p>
+        </div>
+        <a id="meme-link" class="open" target="_blank" rel="noopener noreferrer">Open ↗</a>
       </figcaption>
     </figure>
 
-    <nav class="controls">
-      <button id="prev" title="Previous (←)">← Back</button>
-      <button id="fave" title="Save to favourites (F)">☆ Save</button>
-      <button id="next" title="Next (→ or Space)">Next →</button>
-    </nav>
+    <p class="hint">Swipe or use ← → · F to save</p>
 
-    <details id="favourites">
-      <summary>Favourites (<span id="fave-count">0</span>)</summary>
+    <details id="favourites" class="faves">
+      <summary>Favourites <span id="fave-count" class="count">0</span></summary>
       <ul id="fave-list"></ul>
+      <p class="empty">Nothing saved yet. Tap ♡ on a meme you like.</p>
     </details>
   </main>
+
+  <nav class="controls" aria-label="Meme controls">
+    <button id="prev" class="round" title="Previous (←)" aria-label="Previous">←</button>
+    <button id="fave" class="round fave" title="Save to favourites (F)" aria-pressed="false">
+      <span class="icon" aria-hidden="true">♡</span><span class="label">Save</span>
+    </button>
+    <button id="next" class="round primary" title="Next (→ or Space)" aria-label="Next">→</button>
+  </nav>
 
   <script src="config.js"></script>
   <script src="app.js"></script>
